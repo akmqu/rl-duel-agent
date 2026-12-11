@@ -9,7 +9,7 @@ from fighter import Fighter
 
 class DuelEnv:
     def __init__(self, opponent=None, seed=SEED):
-        self.opponent = opponent    # object with act(env) -> action number
+        self.opponent = opponent    
         self.rng = random.Random(seed)
         self.left = None            # the agent's fighter
         self.right = None           # the opponent's fighter
@@ -22,7 +22,7 @@ class DuelEnv:
         low, high = START_DISTANCE_RANGE
         distance = self.rng.randint(low, high)
         left_pos = self.rng.randint(0, ARENA_LENGTH - 1 - distance)
-        self.left = Fighter(left_pos, +1)
+        self.left = Fighter(left_pos, +1) 
         self.right = Fighter(left_pos + distance, -1)
         self.steps = 0
         return self.view_for(self.left)
@@ -41,10 +41,10 @@ class DuelEnv:
         # 1. both fighters choose before anything moves
         enemy_action = self.opponent.act(self) if self.opponent else 0
 
-        # 2. apply the actions (random order, so nobody is favoured)
+        # 2. apply the actions 
         pairs = [(self.left, self.right, action),
                  (self.right, self.left, enemy_action)]
-        if self.rng.random() < 0.5:
+        if self.rng.random() < 0.5: # who will first act
             pairs.reverse()
         for me, other, a in pairs:
             self._apply_action(me, other, a)
@@ -74,7 +74,7 @@ class DuelEnv:
     # ---------- helpers ----------
     def _apply_action(self, me, other, action):
         if not me.can_act():
-            return                          # busy: the command is ignored
+            return                          
         name = ACTIONS[action]
         if name == "forward":
             self._move(me, other, me.facing)
@@ -86,7 +86,7 @@ class DuelEnv:
             me.start("block")
         elif name == "dodge":
             me.start("dodge")
-            self._move(me, other, -me.facing)   # hop one cell back
+            self._move(me, other, -me.facing)   
 
     def _move(self, me, other, direction):
         new_pos = me.position + direction
