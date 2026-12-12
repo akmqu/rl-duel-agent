@@ -6,8 +6,8 @@ import random
 
 from config import ACTIONS, REACH, SEED
 
-STAY, FORWARD, BACK, ATTACK, BLOCK, DODGE = range(len(ACTIONS))
-
+STAY, FORWARD, BACK, ATTACK, BLOCK, DODGE = range(len(ACTIONS))#6 
+# 0      1      2      3       4      5
 
 class RandomAgent:
     # Picks any action by luck.
