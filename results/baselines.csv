@@ -1,0 +1,10 @@
+agent,opponent,win_percent,draw_percent,loss_percent
+random agent,aggressive,13.0,2.3,84.7
+random agent,defensive,2.3,39.0,58.7
+random agent,random,14.7,3.0,82.3
+always attack,aggressive,0.0,49.3,50.7
+always attack,defensive,0.0,0.0,100.0
+always attack,random,43.3,2.0,54.7
+heuristic,aggressive,49.3,50.7,0.0
+heuristic,defensive,0.0,100.0,0.0
+heuristic,random,93.3,6.7,0.0
