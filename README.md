@@ -55,6 +55,11 @@ python experiments/train_q.py
 
 Wyniki są powtarzalne, bo używam stałego ziarna losowego (`SEED` w `src/config.py`).
 
+Testy zasad gry:
+
+```
+python tests/test_environment.py
+```
 ## Status
 
 Etap E2: środowisko, agenci bazowi i pierwsza wersja agenta uczącego się.
