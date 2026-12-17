@@ -19,9 +19,11 @@ Jego wyniki porównuję z prostymi agentami bazowymi (losowy, "zawsze atakuj", h
   - `opponents.py` - przeciwnicy sterowani skryptem (agresywny, obronny, losowy)
   - `agents.py` - agenci bazowi
   - `qlearning.py` - agent uczący się (Q-learning)
+  - `play_visual.py` - wizualizacja pojedynku i treningu agenta
 - `experiments/` - skrypty uruchamiające eksperymenty
   - `run_baselines.py` - porównanie agentów bazowych
   - `train_q.py` - uczenie agenta Q-learning i porównanie z agentami bazowymi
+- `tests/` - testy zasad działania środowiska
 - `results/` - zapisane wyniki (np. `baselines.csv`)
 - `raport/` - sprawozdanie w LaTeX-u
 
@@ -60,6 +62,31 @@ Testy zasad gry:
 ```
 python tests/test_environment.py
 ```
+
+### Wizualizacja
+
+Uruchomienie symulacji graficznej z głównego katalogu projektu:
+
+```
+python src/play_visual.py
+```
+
+Różnica między trybem treningu a grą:
+
+- **Trening (`[T]`)** - agent uczy się podczas pojedynków: czasem wybiera losową akcję (eksploracja), a po każdym kroku aktualizuje tablicę Q. Przeciwnik jest losowany spośród agresywnego i obronnego.
+- **Gra (`[G]`)** - uczenie i eksploracja są wyłączone. Agent wybiera akcję o najwyższej znanej wartości Q (przy remisie rozstrzyga losowo), bez uczenia wartości Q na podstawie nagród. Przeciwnika wybiera się klawiszami `[1]`, `[2]` lub `[3]`.
+
+Tablica Q jest przechowywana tylko w pamięci bieżącego uruchomienia programu i nie jest zapisywana do pliku. Po uruchomieniu program zaczyna z pustą tablicą. Aby sprawdzić wytrenowanego agenta, trzeba nacisnąć `[T]`, a następnie `[G]` bez resetowania go klawiszem `[N]`.
+
+Sterowanie klawiaturą:
+
+- `[T]` - rozpoczęcie treningu agenta Q-learning
+- `[G]` - rozpoczęcie gry bez treningu
+- `[1]`, `[2]`, `[3]` - wybór przeciwnika: agresywnego, obronnego lub losowego
+- `[N]` - reset agenta, statystyk i bieżącej rozgrywki
+- `[SPACJA]` - pauza lub wznowienie
+- `[↑/↓]` - zwiększenie lub zmniejszenie szybkości symulacji
+
 ## Status
 
 Etap E2: środowisko, agenci bazowi i pierwsza wersja agenta uczącego się.

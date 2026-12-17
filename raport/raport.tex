@@ -22,7 +22,7 @@ Numer albumu & 181628 \\
 Kierunek/specjalność & Informatyka/AI \\
 Tytuł projektu & Uczenie agenta walki w pojedynku \\
 Link do repozytorium & \url{https://github.com/akmqu/rl-duel-agent} \\
-Data oddania & 07.11.2026 \\
+Data oddania & 17.12.2026 \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -71,7 +71,7 @@ Agenci bazowi, z~którymi porównam agenta uczącego się: agent losowy, agent, 
 
 \subsection{Stan lub obserwacja}
 
-Agent widzi trzy rzeczy: odległość od przeciwnika, to, co sam aktualnie robi, oraz to, co robi przeciwnik (np.\ przygotowuje cios, jest w~odnowie). Nie widzi natomiast, co przeciwnik zamierza zrobić, więc nie zna pełnego stanu środowiska.
+Agent otrzymuje obserwację składającą się z pięciu elementów: odległości od przeciwnika, własnej fazy działania, własnego timera, fazy działania przeciwnika oraz timera przeciwnika. Nie widzi natomiast, co przeciwnik zamierza zrobić, więc nie zna pełnego stanu środowiska.
 
 \begin{center}
 \begin{tabular}{p{0.34\textwidth}p{0.56\textwidth}}
@@ -79,13 +79,15 @@ Agent widzi trzy rzeczy: odległość od przeciwnika, to, co sam aktualnie robi,
 Składowa obserwacji & Znaczenie \\
 \midrule
 Odległość & ile pól dzieli wojowników \\
-Faza własna & co agent robi w~tej chwili (np.\ stoi, przygotowuje cios, blokuje) \\
-Faza przeciwnika & co w~tej chwili robi przeciwnik (np.\ stoi, przygotowuje cios, jest w~odnowie) \\
+Faza własna & aktualna faza działania agenta \\
+Własny timer & liczba kroków spędzonych w aktualnej fazie \\
+Faza przeciwnika & aktualna faza działania przeciwnika \\
+Timer przeciwnika & liczba kroków spędzonych w aktualnej fazie przeciwnika \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-Liczba wszystkich możliwych stanów wynosi zaledwie kilka tysięcy, dlatego na początek planuję użyć klasycznego algorytmu Q-learning.
+Faza wojownika przyjmuje jedną z wartości: idle, startup, active, recovery, block,\linebreak{} block\_rest, dodge, dodge\_rest, stun, dead. Przestrzeń obserwacji jest niewielka i dyskretna (w trakcie treningu napotkano 757 różnych obserwacji), dlatego użyto klasycznego, tablicowego algorytmu Q-learning.
 
 \subsection{Akcje}
 
@@ -131,79 +133,171 @@ Epizod kończy się, gdy agent trafi przeciwnika (wygrana), gdy przeciwnik trafi
     \item Czas trwania poszczególnych części ciosu i~zasięg miecza są na razie wstępne. Mogę je zmienić po pierwszych testach.
 \end{itemize}
 
-% \section{Implementacja}
+\section{Implementacja}
 
-% \subsection{Struktura repozytorium}
+\subsection{Struktura repozytorium}
 
-% Należy krótko opisać strukturę repozytorium i najważniejsze pliki projektu.
+Projekt został podzielony na kilka katalogów, aby oddzielić implementację środowiska, algorytmy agentów, eksperymenty, testy oraz wyniki.
 
-% \begin{verbatim}
-% repozytorium/
-% |-- src/
-% |-- experiments/
-% |-- report/
-% |-- results/
-% `-- README.md
-% \end{verbatim}
+\begin{itemize}
+    \item \texttt{src/config.py} -- stałe i parametry gry,
+    \item \texttt{src/fighter.py} -- stan i fazy działania wojownika,
+    \item \texttt{src/environment.py} -- implementacja środowiska pojedynku i jego zasad,
+    \item \texttt{src/opponents.py} -- przeciwnicy sterowani skryptem,
+    \item \texttt{src/agents.py} -- prości agenci bazowi,
+    \item \texttt{src/qlearning.py} -- implementacja agenta wykorzystującego algorytm Q-learning,
+    \item \texttt{src/play\_visual.py} -- wizualizacja pojedynku i treningu w Pygame,
+    \item \texttt{experiments/run\_baselines.py} -- uruchamianie eksperymentów z agentami bazowymi,
+    \item \texttt{experiments/train\_q.py} -- trening i testowanie agenta Q-learning,
+    \item \texttt{tests/test\_environment.py} -- testy poprawności działania środowiska,
+    \item \texttt{results/baselines.csv} -- zapis wyników eksperymentów z agentami bazowymi,
+    \item \texttt{raport/} -- pliki raportu projektowego.
+\end{itemize}
 
-% \subsection{Środowisko}
+\subsection{Środowisko}
 
-% Należy opisać sposób implementacji środowiska, w szczególności funkcje inicjalizacji epizodu oraz wykonania kroku środowiska.
+Środowisko zostało zaimplementowane samodzielnie w języku Python. Pojedynek przebiega krokowo. Na początku epizodu inicjalizowane są pozycje wojowników i ich stany. W każdym kroku agent wybiera akcję, przeciwnik wykonuje działanie zgodne ze swoją strategią, a środowisko aktualizuje sytuację na arenie.
 
-% \subsection{Agent bazowy}
+Środowisko uwzględnia między innymi ograniczenia areny, kolizje wojowników, fazy wykonywania ciosu, możliwość zablokowania ataku, unik, ogłuszenie po zablokowanym ciosie oraz zakończenie pojedynku po trafieniu lub po przekroczeniu limitu kroków. Jeżeli wojownik wykonuje już akcję, która jeszcze się nie zakończyła, nie może rozpocząć kolejnej.
 
-% Należy opisać agenta losowego, heurystycznego albo inny baseline wykorzystany do porównania z agentem uczącym się.
+W każdym kroku akcje agenta i przeciwnika są wybierane jednocześnie, zanim cokolwiek się zmieni. Następnie są stosowane w losowej kolejności (z prawdopodobieństwem 0,5 pierwszy działa agent, w przeciwnym razie przeciwnik); ma to znaczenie przy ruchu na to samo pole. Trafienie następuje w fazie uderzenia (active), jeśli odległość nie przekracza zasięgu miecza, a jeden cios może trafić tylko raz. Jeśli obaj wojownicy trafiają w tym samym kroku, następuje starcie (clash): nikt nie ginie, a obaj zostają ogłuszeni. Po zablokowanym ciosie ogłuszony zostaje atakujący, a w trakcie uniku wojownika nie można trafić. Parametry środowiska zebrano w tabeli poniżej; są one wstępne i mogą zostać zmienione po dalszych testach.
 
-% \subsection{Agent uczący się}
+\begin{center}
+\begin{tabular}{p{0.50\textwidth}p{0.35\textwidth}}
+\toprule
+Parametr & Wartość \\
+\midrule
+Długość areny & 16 pól \\
+Zasięg miecza & 2 pola \\
+Limit kroków epizodu & 200 \\
+Początkowa odległość wojowników & losowo od 6 do 9 pól \\
+Przygotowanie ciosu (startup) & 3 kroki \\
+Uderzenie (active) & 2 kroki \\
+Odnowa po ciosie (recovery) & 5 kroków \\
+Blok (block) / przerwa po bloku (block\_rest) & 3 / 2 kroki \\
+Unik (dodge) / przerwa po uniku (dodge\_rest) & 2 / 3 kroki \\
+Ogłuszenie (stun) & 4 kroki \\
+\bottomrule
+\end{tabular}
+\end{center}
 
-% Należy opisać zastosowany algorytm RL lub DRL, jego parametry oraz sposób implementacji. W przypadku Q-tab należy opisać reprezentację tablicy wartości. W przypadku DRL należy opisać wejścia modelu, wyjścia modelu, architekturę oraz sposób uczenia.
+Poprawność podstawowych mechanizmów sprawdzono testami jednostkowymi. Uruchomienie polecenia \texttt{python tests/test\_environment.py} zakończyło się wynikiem: 15 testów zaliczonych, 0 błędów.
 
-% \section{Plan eksperymentów}
+\subsection{Agenci bazowi}
 
-% Należy opisać eksperymenty zaplanowane w celu oceny działania agenta.
+Do porównania wykorzystano trzech agentów bazowych:
+\begin{itemize}
+    \item \textbf{RandomAgent} -- wybiera akcje losowo,
+    \item \textbf{AlwaysAttackAgent} -- zawsze próbuje wykonać atak,
+    \item \textbf{HeuristicAgent} -- stosuje prostą strategię opartą na utrzymywaniu dystansu, blokowaniu ataku przeciwnika i atakowaniu po jego chybieniu.
+\end{itemize}
 
-% \begin{center}
-% \begin{tabular}{p{0.24\textwidth}p{0.30\textwidth}p{0.30\textwidth}}
-% \toprule
-% Eksperyment & Co jest zmieniane? & Co jest mierzone? \\
-% \midrule
-% E1 & Do uzupełnienia & Do uzupełnienia \\
-% E2 & Do uzupełnienia & Do uzupełnienia \\
-% E3 & Do uzupełnienia & Do uzupełnienia \\
-% \bottomrule
-% \end{tabular}
-% \end{center}
+Każdy agent bazowy został sprawdzony przeciwko trzem rodzajom przeciwników: agresywnemu, obronnemu i losowemu. Dla każdej pary rozegrano 300 pojedynków. Wyniki zapisano w pliku \texttt{results/baselines.csv}.
 
-% W tej sekcji należy wskazać:
-% \begin{itemize}
-%     \item liczbę epizodów uczenia,
-%     \item liczbę powtórzeń eksperymentu albo uzasadnienie braku powtórzeń,
-%     \item parametry uczenia,
-%     \item metryki oceny,
-%     \item warianty środowiska, map lub funkcji nagrody,
-%     \item sposób porównania z agentem bazowym.
-% \end{itemize}
+\subsection{Agent uczący się}
 
-% \section{Wyniki}
+Zastosowanym algorytmem jest tablicowy Q-learning. Agent przechowuje wartości Q dla obserwowanych stanów i dostępnych akcji, a następnie aktualizuje je na podstawie otrzymanej nagrody oraz oszacowania wartości kolejnego stanu. Wybór akcji odbywa się z wykorzystaniem strategii $\epsilon$-greedy: z określonym prawdopodobieństwem agent eksploruje, a w pozostałych przypadkach wybiera akcję o najwyższej znanej wartości Q.
 
-% W tej sekcji należy przedstawić wyniki eksperymentów. Wyniki powinny być pokazane w postaci tabel, wykresów lub czytelnych zestawień.
+Trening obejmował 30\,000 epizodów. Zastosowano następujące parametry:
+\begin{itemize}
+    \item współczynnik uczenia: $\alpha = 0{,}1$,
+    \item współczynnik dyskontowania: $\gamma = 0{,}95$,
+    \item początkowe prawdopodobieństwo eksploracji: $\epsilon = 1{,}0$,
+    \item końcowe prawdopodobieństwo eksploracji: $\epsilon = 0{,}05$.
+\end{itemize}
 
-% \begin{center}
-% \begin{tabular}{p{0.28\textwidth}p{0.20\textwidth}p{0.20\textwidth}p{0.20\textwidth}}
-% \toprule
-% Wariant & Średni zwrot & Skuteczność & Długość epizodu \\
-% \midrule
-% Agent bazowy & Do uzupełnienia & Do uzupełnienia & Do uzupełnienia \\
-% Agent RL/DRL & Do uzupełnienia & Do uzupełnienia & Do uzupełnienia \\
-% \bottomrule
-% \end{tabular}
-% \end{center}
+Wartości Q są przechowywane w słowniku, w którym kluczem jest obserwacja (krotka pięciu wartości), a wartością lista sześciu wartości Q, po jednej dla każdej akcji; nowa obserwacja jest inicjalizowana zerami. Po każdym kroku zastosowano aktualizację
+\[
+Q(s,a) \leftarrow Q(s,a) + \alpha\left[r + \gamma \max_{a'} Q(s',a') - Q(s,a)\right],
+\]
+przy czym w stanie końcowym składnik $\gamma \max_{a'} Q(s',a')$ jest pomijany. Wartość $\epsilon$ maleje liniowo od $1{,}0$ do $0{,}05$ wraz z numerem epizodu. W fazie testowej uczenie jest wyłączone i agent zawsze wybiera akcję o najwyższej wartości Q (jeśli kilka akcji ma tę samą wartość, wybierana jest jedna z nich losowo). Agent był trenowany przeciwko przeciwnikowi agresywnemu i obronnemu. Przeciwnik losowy nie był używany podczas treningu i posłużył do sprawdzenia działania agenta wobec wcześniej niewidzianego rodzaju przeciwnika.
 
-% \begin{figure}[h]
-%     \centering
-%     \fbox{\parbox{0.82\textwidth}{\centering Miejsce na wykres procesu uczenia}}
-%     \caption{Przykładowy wykres procesu uczenia agenta.}
-% \end{figure}
+\section{Plan eksperymentów}
+
+Eksperymenty mają sprawdzić, czy agent Q-learning osiąga lepsze wyniki od prostych agentów bazowych oraz czy potrafi działać przeciwko różnym strategiom przeciwnika. W ocenie uwzględniane są odsetki zwycięstw, remisów i porażek. Podczas treningu dodatkowo obserwowany jest odsetek zwycięstw w kolejnych blokach epizodów oraz liczba poznanych sytuacji.
+
+\begin{center}
+\begin{tabular}{p{0.17\textwidth}p{0.36\textwidth}p{0.36\textwidth}}
+\toprule
+Eksperyment & Co jest wykonywane? & Co jest mierzone? \\
+\midrule
+E1 & Porównanie trzech agentów bazowych przeciwko przeciwnikom agresywnemu, obronnemu i losowemu. & Odsetek zwycięstw, remisów i porażek w 300 pojedynkach dla każdej pary. \\
+E2 & Trening agenta Q-learning przez 30\,000 epizodów przeciwko przeciwnikom agresywnemu i obronnemu, a następnie test przeciwko trzem rodzajom przeciwników. & Odsetek zwycięstw w kolejnych blokach treningowych oraz odsetek zwycięstw, remisów i porażek podczas testów. \\
+E3 & Planowane powtórzenie treningu dla różnych ziaren losowości w celu sprawdzenia stabilności wyników. & Zmienność wyników między uruchomieniami i średnie odsetki zwycięstw, remisów i porażek. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+W eksperymencie E2 zastosowano parametry $\alpha = 0{,}1$ i $\gamma = 0{,}95$. Eksploracja zmniejszała się od $\epsilon = 1{,}0$ do $\epsilon = 0{,}05$.
+
+Każdy test składa się z 300 pojedynków rozgrywanych dla wszystkich agentów z tymi samymi ziarnami losowości (od 1000 do 1299), dzięki czemu porównanie jest uczciwe, a wyniki powtarzalne.
+
+\section{Wyniki}
+
+\subsection{Wyniki agentów bazowych}
+
+Tabela przedstawia odsetki zwycięstw, remisów i porażek agentów bazowych. W każdej komórce wartości podano w kolejności: zwycięstwa / remisy / porażki. Dla każdej pary rozegrano 300 pojedynków.
+
+\begin{center}
+\begin{tabular}{p{0.25\textwidth}p{0.23\textwidth}p{0.23\textwidth}p{0.23\textwidth}}
+\toprule
+Agent & Agresywny & Obronny & Losowy \\
+\midrule
+RandomAgent & 13 / 2 / 85\% & 2 / 39 / 59\% & 15 / 3 / 82\% \\
+AlwaysAttackAgent & 0 / 49 / 51\% & 0 / 0 / 100\% & 43 / 2 / 55\% \\
+HeuristicAgent & 49 / 51 / 0\% & 0 / 100 / 0\% & 93 / 7 / 0\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Wyniki pokazują, że skuteczność agentów bazowych zależy od rodzaju przeciwnika. Agent heurystyczny nie przegrał żadnego pojedynku w przeprowadzonych testach, jednak przeciwko przeciwnikowi obronnemu wszystkie pojedynki zakończyły się remisem. Agent zawsze atakujący uzyskał słabe wyniki przeciwko przeciwnikowi obronnemu.
+
+\subsection{Przebieg treningu Q-learning}
+
+W trakcie treningu odsetek zwycięstw w kolejnych blokach po 3000 epizodów wzrastał. Na początku wynosił 9{,}1\%, a w ostatnim bloku osiągnął 88{,}6\%. Liczba poznanych sytuacji wzrosła do 757.
+
+\begin{center}
+\begin{tabular}{r r r r}
+\toprule
+Liczba epizodów & Zwycięstwa w bloku & $\epsilon$ & Poznane sytuacje \\
+\midrule
+3\,000 & 9{,}1\% & 0{,}91 & 723 \\
+6\,000 & 15{,}2\% & 0{,}81 & 738 \\
+9\,000 & 21{,}5\% & 0{,}72 & 744 \\
+12\,000 & 27{,}7\% & 0{,}62 & 748 \\
+15\,000 & 44{,}2\% & 0{,}53 & 757 \\
+18\,000 & 53{,}4\% & 0{,}43 & 757 \\
+21\,000 & 59{,}7\% & 0{,}34 & 757 \\
+24\,000 & 69{,}7\% & 0{,}24 & 757 \\
+27\,000 & 78{,}2\% & 0{,}15 & 757 \\
+30\,000 & 88{,}6\% & 0{,}05 & 757 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Porównanie agenta Q-learning z heurystyką}
+
+Poniższa tabela przedstawia wyniki testów agenta heurystycznego i agenta Q-learning. W każdej komórce wartości podano w kolejności: zwycięstwa / remisy / porażki. Dla każdej pary rozegrano 300 pojedynków.
+
+\begin{center}
+\begin{tabular}{p{0.25\textwidth}p{0.23\textwidth}p{0.23\textwidth}p{0.23\textwidth}}
+\toprule
+Agent & Agresywny & Obronny & Losowy \\
+\midrule
+HeuristicAgent & 49 / 51 / 0\% & 0 / 100 / 0\% & 93 / 7 / 0\% \\
+Q-learning & 100 / 0 / 0\% & 39 / 61 / 0\% & 100 / 0 / 0\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Agent Q-learning wygrał wszystkie pojedynki z przeciwnikiem agresywnym i losowym. Z przeciwnikiem obronnym wygrał 39\% pojedynków, a 61\% zakończyło się remisem. W tej serii nie odnotowano żadnej porażki.
+
+Przeciwnik losowy nie występował podczas treningu, dlatego wynik przeciwko niemu jest wstępną obserwacją zdolności agenta do działania wobec nowej strategii.
+
+Wynik 88{,}6\% z ostatniego bloku treningu nie jest bezpośrednio porównywalny z wynikami testów: został zmierzony przeciwko mieszance dwóch przeciwników, przy włączonej eksploracji i trwającym uczeniu. W testach agent stosował wyuczoną politykę zachłanną (greedy), bez eksploracji i dalszego uczenia, a wyniki podano osobno dla każdego przeciwnika.
+
+Duża liczba remisów z przeciwnikiem obronnym może wynikać z konstrukcji nagrody: kara $-1$ za porażkę jest wysoka w porównaniu z małą karą za krok, więc agentowi może się opłacać bezpieczny remis zamiast ryzykownego ataku. Jest to hipoteza, która zostanie sprawdzona w kolejnych eksperymentach.
+
 
 % \section{Analiza i wnioski}
 
