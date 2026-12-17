@@ -77,7 +77,7 @@ if __name__ == "__main__":
         line = agent.name.ljust(16)
         for opponent in opponents:
             result = evaluate(agent, opponent, N_DUELS)
-            rows.append({"agent": agent.name, "opponent": opponent.name,
+            rows.append({"agent": type(agent).__name__, "opponent": opponent.name,
                          "win": result["win"], "draw": result["draw"],
                          "loss": result["loss"]})
             win = str(round(result["win"])).rjust(6)

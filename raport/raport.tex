@@ -71,7 +71,7 @@ Agenci bazowi, z~którymi porównam agenta uczącego się: agent losowy, agent, 
 
 \subsection{Stan lub obserwacja}
 
-Agent otrzymuje obserwację składającą się z pięciu elementów: odległości od przeciwnika, własnej fazy działania, własnego timera, fazy działania przeciwnika oraz timera przeciwnika. Nie widzi natomiast, co przeciwnik zamierza zrobić, więc nie zna pełnego stanu środowiska.
+Agent otrzymuje obserwację składającą się z pięciu elementów: odległości od przeciwnika, własnej fazy działania, własnego timera, fazy działania przeciwnika oraz timera przeciwnika. Nie obserwuje wybranej przez przeciwnika akcji przed jej wykonaniem.
 
 \begin{center}
 \begin{tabular}{p{0.34\textwidth}p{0.56\textwidth}}
@@ -150,7 +150,9 @@ Projekt został podzielony na kilka katalogów, aby oddzielić implementację ś
     \item \texttt{experiments/run\_baselines.py} -- uruchamianie eksperymentów z agentami bazowymi,
     \item \texttt{experiments/train\_q.py} -- trening i testowanie agenta Q-learning,
     \item \texttt{tests/test\_environment.py} -- testy poprawności działania środowiska,
-    \item \texttt{results/baselines.csv} -- zapis wyników eksperymentów z agentami bazowymi,
+    \item \texttt{results/baselines.csv} -- wyniki agentów bazowych,
+    \item \texttt{results/q\_training.csv} -- skuteczność uczenia w kolejnych blokach epizodów,
+    \item \texttt{results/q\_comparison.csv} -- wyniki testów agenta Q-learning,
     \item \texttt{raport/} -- pliki raportu projektowego.
 \end{itemize}
 
@@ -198,7 +200,7 @@ Każdy agent bazowy został sprawdzony przeciwko trzem rodzajom przeciwników: a
 
 Zastosowanym algorytmem jest tablicowy Q-learning. Agent przechowuje wartości Q dla obserwowanych stanów i dostępnych akcji, a następnie aktualizuje je na podstawie otrzymanej nagrody oraz oszacowania wartości kolejnego stanu. Wybór akcji odbywa się z wykorzystaniem strategii $\epsilon$-greedy: z określonym prawdopodobieństwem agent eksploruje, a w pozostałych przypadkach wybiera akcję o najwyższej znanej wartości Q.
 
-Trening obejmował 30\,000 epizodów. Zastosowano następujące parametry:
+Wykonano jeden przebieg treningu obejmujący 30\,000 epizodów. Agent i środowisko używały ziarna 42, a generator wyboru przeciwnika -- ziarna 0. Zastosowano następujące parametry:
 \begin{itemize}
     \item współczynnik uczenia: $\alpha = 0{,}1$,
     \item współczynnik dyskontowania: $\gamma = 0{,}95$,
@@ -210,7 +212,7 @@ Wartości Q są przechowywane w słowniku, w którym kluczem jest obserwacja (kr
 \[
 Q(s,a) \leftarrow Q(s,a) + \alpha\left[r + \gamma \max_{a'} Q(s',a') - Q(s,a)\right],
 \]
-przy czym w stanie końcowym składnik $\gamma \max_{a'} Q(s',a')$ jest pomijany. Wartość $\epsilon$ maleje liniowo od $1{,}0$ do $0{,}05$ wraz z numerem epizodu. W fazie testowej uczenie jest wyłączone i agent zawsze wybiera akcję o najwyższej wartości Q (jeśli kilka akcji ma tę samą wartość, wybierana jest jedna z nich losowo). Agent był trenowany przeciwko przeciwnikowi agresywnemu i obronnemu. Przeciwnik losowy nie był używany podczas treningu i posłużył do sprawdzenia działania agenta wobec wcześniej niewidzianego rodzaju przeciwnika.
+przy czym w stanie końcowym składnik $\gamma \max_{a'} Q(s',a')$ jest pomijany. Wartość $\epsilon$ maleje liniowo od $1{,}0$ do $0{,}05$ wraz z numerem epizodu. W fazie testowej uczenie jest wyłączone i agent zawsze wybiera akcję o najwyższej wartości Q (jeśli kilka akcji ma tę samą wartość, wybierana jest jedna z nich losowo). Agent był trenowany przeciwko przeciwnikowi agresywnemu i obronnemu. Przeciwnik losowy nie był używany podczas treningu i posłużył do sprawdzenia działania agenta wobec wcześniej niewidzianego rodzaju przeciwnika. Wyniki postępu treningu i testów zapisano odpowiednio w plikach \texttt{results/q\_training.csv} i \texttt{results/q\_comparison.csv}.
 
 \section{Plan eksperymentów}
 
@@ -221,14 +223,14 @@ Eksperymenty mają sprawdzić, czy agent Q-learning osiąga lepsze wyniki od pro
 \toprule
 Eksperyment & Co jest wykonywane? & Co jest mierzone? \\
 \midrule
-E1 & Porównanie trzech agentów bazowych przeciwko przeciwnikom agresywnemu, obronnemu i losowemu. & Odsetek zwycięstw, remisów i porażek w 300 pojedynkach dla każdej pary. \\
-E2 & Trening agenta Q-learning przez 30\,000 epizodów przeciwko przeciwnikom agresywnemu i obronnemu, a następnie test przeciwko trzem rodzajom przeciwników. & Odsetek zwycięstw w kolejnych blokach treningowych oraz odsetek zwycięstw, remisów i porażek podczas testów. \\
-E3 & Planowane powtórzenie treningu dla różnych ziaren losowości w celu sprawdzenia stabilności wyników. & Zmienność wyników między uruchomieniami i średnie odsetki zwycięstw, remisów i porażek. \\
+X1 & Porównanie trzech agentów bazowych przeciwko przeciwnikom agresywnemu, obronnemu i losowemu. & Odsetek zwycięstw, remisów i porażek w 300 pojedynkach dla każdej pary. \\
+X2 & Trening agenta Q-learning przez 30\,000 epizodów przeciwko przeciwnikom agresywnemu i obronnemu, a następnie test przeciwko trzem rodzajom przeciwników. & Odsetek zwycięstw w kolejnych blokach treningowych oraz odsetek zwycięstw, remisów i porażek podczas testów. \\
+X3 & Powtórzenie treningu dla kilku ziaren losowości oraz analiza wrażliwości na karę za krok i współczynnik uczenia. & Zmienność wyników między uruchomieniami oraz wpływ wariantów nagrody i $\alpha$ na odsetki zwycięstw, remisów i porażek. \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-W eksperymencie E2 zastosowano parametry $\alpha = 0{,}1$ i $\gamma = 0{,}95$. Eksploracja zmniejszała się od $\epsilon = 1{,}0$ do $\epsilon = 0{,}05$.
+W eksperymencie X2 zastosowano parametry $\alpha = 0{,}1$ i $\gamma = 0{,}95$. Eksploracja zmniejszała się od $\epsilon = 1{,}0$ do $\epsilon = 0{,}05$. W eksperymencie X3 planuje się porównać karę za krok $-0{,}001$ i $-0{,}01$ oraz współczynnik uczenia $\alpha = 0{,}1$ i $\alpha = 0{,}2$ dla kilku ziaren losowości. Wyniki X1 i testów X2 będą zestawione w tabelach zwycięstw, remisów i porażek, a przebieg uczenia X2 zostanie pokazany jako wykres odsetka zwycięstw w kolejnych blokach po 3000 epizodów.
 
 Każdy test składa się z 300 pojedynków rozgrywanych dla wszystkich agentów z tymi samymi ziarnami losowości (od 1000 do 1299), dzięki czemu porównanie jest uczciwe, a wyniki powtarzalne.
 
@@ -239,7 +241,7 @@ Każdy test składa się z 300 pojedynków rozgrywanych dla wszystkich agentów 
 Tabela przedstawia odsetki zwycięstw, remisów i porażek agentów bazowych. W każdej komórce wartości podano w kolejności: zwycięstwa / remisy / porażki. Dla każdej pary rozegrano 300 pojedynków.
 
 \begin{center}
-\begin{tabular}{p{0.25\textwidth}p{0.23\textwidth}p{0.23\textwidth}p{0.23\textwidth}}
+\begin{tabular}{p{0.22\textwidth}p{0.21\textwidth}p{0.21\textwidth}p{0.21\textwidth}}
 \toprule
 Agent & Agresywny & Obronny & Losowy \\
 \midrule
@@ -280,7 +282,7 @@ Liczba epizodów & Zwycięstwa w bloku & $\epsilon$ & Poznane sytuacje \\
 Poniższa tabela przedstawia wyniki testów agenta heurystycznego i agenta Q-learning. W każdej komórce wartości podano w kolejności: zwycięstwa / remisy / porażki. Dla każdej pary rozegrano 300 pojedynków.
 
 \begin{center}
-\begin{tabular}{p{0.25\textwidth}p{0.23\textwidth}p{0.23\textwidth}p{0.23\textwidth}}
+\begin{tabular}{p{0.22\textwidth}p{0.21\textwidth}p{0.21\textwidth}p{0.21\textwidth}}
 \toprule
 Agent & Agresywny & Obronny & Losowy \\
 \midrule

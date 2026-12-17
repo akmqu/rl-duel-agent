@@ -1,0 +1,7 @@
+agent,opponent,win_percent,draw_percent,loss_percent
+HeuristicAgent,aggressive,49.3,50.7,0.0
+HeuristicAgent,defensive,0.0,100.0,0.0
+HeuristicAgent,random,93.3,6.7,0.0
+Q-learning,aggressive,100.0,0.0,0.0
+Q-learning,defensive,38.7,61.3,0.0
+Q-learning,random,100.0,0.0,0.0

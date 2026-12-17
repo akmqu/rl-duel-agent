@@ -24,7 +24,7 @@ Jego wyniki porównuję z prostymi agentami bazowymi (losowy, "zawsze atakuj", h
   - `run_baselines.py` - porównanie agentów bazowych
   - `train_q.py` - uczenie agenta Q-learning i porównanie z agentami bazowymi
 - `tests/` - testy zasad działania środowiska
-- `results/` - zapisane wyniki (np. `baselines.csv`)
+- `results/` - zapisane wyniki (`baselines.csv`, `q_training.csv`, `q_comparison.csv`)
 - `raport/` - sprawozdanie w LaTeX-u
 
 ## Instalacja
@@ -55,6 +55,8 @@ Uczenie agenta Q-learning i porównanie z agentami bazowymi (kilka sekund):
 python experiments/train_q.py
 ```
 
+Przebieg uczenia i wyniki porównania są zapisywane odpowiednio w `results/q_training.csv` i `results/q_comparison.csv`.
+
 Wyniki są powtarzalne, bo używam stałego ziarna losowego (`SEED` w `src/config.py`).
 
 Testy zasad gry:
@@ -64,6 +66,8 @@ python tests/test_environment.py
 ```
 
 ### Wizualizacja
+
+![Wizualizacja pojedynku i postępu treningu w Pygame](photo/trening.png)
 
 Uruchomienie symulacji graficznej z głównego katalogu projektu:
 
