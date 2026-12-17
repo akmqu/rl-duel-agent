@@ -1,8 +1,5 @@
 # Uczenie agenta walki w pojedynku
 
-Projekt na przedmiot *Uczenie się ze wzmocnieniem* (WEiI PRz, 2026/2027).
-Autor: Alina Skyba, nr albumu 181628.
-
 ## Opis
 
 Prosta gra 2D (widok z boku), w której dwóch wojowników walczy na jednej linii.
